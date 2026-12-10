@@ -1,27 +1,35 @@
-# Banka Veritabani Sistemi
+# Banka Veritabanı Sistemi
 
-SQL Server Express kullanilarak hazirlanmis 7 tablolu banka veritabani projesi.
+SQL Server Express kullanılarak geliştirilmiş, ilişkisel bütünlük ve işlem güvenliği (`TRANSACTION`) esaslarına dayanan 7 tablolu banka veritabanı projesi.
 
-## Tablolar
+## Proje Özeti ve Mimari
 
-1. **Branches:** Subeler (`branch_id`, `branch_code`, `branch_name`, `city`, `address`).
-2. **Employees:** Calisanlar (`employee_id`, `branch_id`, `full_name`, `role`, `salary`, `hire_date`).
-3. **Customers:** Musteriler (`customer_id`, `advisor_employee_id`, `national_id`, `full_name`, `phone`, `email`, `customer_type`).
-4. **Accounts:** Hesaplar (`account_id`, `customer_id`, `branch_id`, `iban`, `account_type`, `currency`, `balance`, `status`, `created_at`).
-5. **Transactions:** Para islemleri (`transaction_id`, `account_id`, `target_account_id`, `tx_type`, `amount`, `tx_date`, `description`).
-6. **Cards:** Kartlar (`card_id`, `account_id`, `card_number_masked`, `card_type`, `credit_limit`, `expiry_date`, `is_active`).
-7. **Loans:** Krediler (`loan_id`, `customer_id`, `branch_id`, `loan_type`, `principal_amount`, `interest_rate`, `remaining_balance`, `status`).
+Bu proje; şube, çalışan, müşteri, hesap, para hareketi, kart ve kredi süreçlerini normalleştirilmiş bir veritabanı şeması üzerinde yönetmek amacıyla tasarlanmıştır. Tablolar arasındaki ilişkiler yabancı anahtar (`FOREIGN KEY`) kısıtlamalarıyla korunur; para yatırma, çekme ve transfer işlemleri ise bakiye tutarlılığını sağlamak için `BEGIN TRANSACTION` / `COMMIT TRANSACTION` blokları içinde kurgulanmıştır.
 
-## Nasil Kullanilir?
+### Veritabanı Şeması ve Tablolar
 
-### Sube Ekleme
+1. **Branches (Şubeler):** Banka şubelerinin temel iletişim ve konum bilgilerini tutar (`branch_id`, `branch_code`, `branch_name`, `city`, `address`).
+2. **Employees (Çalışanlar):** Şubelere bağlı personelin görev, maaş ve işe giriş bilgilerini saklar (`employee_id`, `branch_id`, `full_name`, `role`, `salary`, `hire_date`).
+3. **Customers (Müşteriler):** Bireysel ve kurumsal müşterilerin kimlik, iletişim ve danışman bilgilerini barındırır (`customer_id`, `advisor_employee_id`, `national_id`, `full_name`, `phone`, `email`, `customer_type`).
+4. **Accounts (Hesaplar):** Müşteri ve şube ilişkisiyle açılan hesapların IBAN, tip, para birimi, bakiye ve durum verilerini yönetir (`account_id`, `customer_id`, `branch_id`, `iban`, `account_type`, `currency`, `balance`, `status`, `created_at`).
+5. **Transactions (İşlemler):** Hesaplar arası transferler ile yatırma/çekme hareketlerini tarih ve açıklama detaylarıyla kaydeder (`transaction_id`, `account_id`, `target_account_id`, `tx_type`, `amount`, `tx_date`, `description`).
+6. **Cards (Kartlar):** Hesaplara tanımlanan kartların maskelenmiş numara, tür, limit, son kullanma tarihi ve aktiflik durumunu tutar (`card_id`, `account_id`, `card_number_masked`, `card_type`, `credit_limit`, `expiry_date`, `is_active`).
+7. **Loans (Krediler):** Müşterilere sunulan kredilerin ana para, faiz oranı, kalan bakiye ve durum bilgilerini takip eder (`loan_id`, `customer_id`, `branch_id`, `loan_type`, `principal_amount`, `interest_rate`, `remaining_balance`, `status`).
+
+## Kullanım Kılavuzu
+
+Aşağıdaki örnek sorgular SQL Server Management Studio (SSMS) veya SQL Server Express üzerinde çalıştırılmak üzere hazırlanmıştır. Silme işlemlerinde yabancı anahtar (`FOREIGN KEY`) bağımlılıkları nedeniyle bağlı kayıtların önce temizlenmesi gerekir.
+
+### Temel İşlemler
+
+#### Şube Ekleme
 
 ```sql
 INSERT INTO dbo.Branches (branch_code, branch_name, city, address)
 VALUES (N'IST01', N'Kadikoy Sube', N'Istanbul', N'Caferaga Mah. Moda Cad. No: 12');
 ```
 
-### Sube Verisi Guncelleme
+#### Şube Verisi Güncelleme
 
 ```sql
 UPDATE dbo.Branches
@@ -30,14 +38,14 @@ SET branch_name = N'Kadikoy Merkez Sube',
 WHERE branch_id = 1;
 ```
 
-### Hesap Ekleme
+#### Hesap Ekleme
 
 ```sql
 INSERT INTO dbo.Accounts (customer_id, branch_id, iban, account_type, currency, balance, status)
 VALUES (1, 1, 'TR330006100519786457841326', N'Vadesiz', 'TRY', 0.00, N'Aktif');
 ```
 
-### Para Ekleme
+#### Para Ekleme (Yatırma İşlemi)
 
 ```sql
 BEGIN TRANSACTION;
@@ -52,7 +60,7 @@ VALUES (1, N'Yatirma', 2500.00, N'Vezne para yatirma');
 COMMIT TRANSACTION;
 ```
 
-### Hesap Guncelleme
+#### Hesap Güncelleme
 
 ```sql
 UPDATE dbo.Accounts
@@ -61,7 +69,7 @@ SET account_type = N'Vadeli',
 WHERE account_id = 1;
 ```
 
-### Hesap Silme
+#### Hesap Silme
 
 ```sql
 DELETE FROM dbo.Transactions WHERE account_id = 1;
@@ -69,9 +77,9 @@ DELETE FROM dbo.Cards WHERE account_id = 1;
 DELETE FROM dbo.Accounts WHERE account_id = 1;
 ```
 
-## Tum Tablolar Icin Komutlar
+## Tüm Tablolar İçin CRUD Komutları
 
-### 1. Branches (Subeler)
+### 1. Branches (Şubeler)
 
 ```sql
 INSERT INTO dbo.Branches (branch_code, branch_name, city, address)
@@ -88,7 +96,7 @@ DELETE FROM dbo.Branches
 WHERE branch_id = 1;
 ```
 
-### 2. Employees (Calisanlar)
+### 2. Employees (Çalışanlar)
 
 ```sql
 INSERT INTO dbo.Employees (branch_id, full_name, role, salary, hire_date)
@@ -107,7 +115,7 @@ DELETE FROM dbo.Employees
 WHERE employee_id = 1;
 ```
 
-### 3. Customers (Musteriler)
+### 3. Customers (Müşteriler)
 
 ```sql
 INSERT INTO dbo.Customers (advisor_employee_id, national_id, full_name, phone, email, customer_type)
@@ -150,7 +158,7 @@ DELETE FROM dbo.Cards WHERE account_id = 1;
 DELETE FROM dbo.Accounts WHERE account_id = 1;
 ```
 
-### 5. Transactions (Islemler)
+### 5. Transactions (İşlemler)
 
 ```sql
 BEGIN TRANSACTION;
