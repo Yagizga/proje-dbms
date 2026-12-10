@@ -170,7 +170,7 @@ BEGIN
 END
 GO
 
--- Ornek islem kaydi (varsa tekrar eklemez)
+-- Ornek islem kaydi 
 IF NOT EXISTS (
     SELECT 1
     FROM dbo.Transactions
@@ -217,7 +217,7 @@ BEGIN
 END
 GO
 
--- Ornek kart kaydi (varsa tekrar eklemez)
+-- Ornek kart kaydi 
 IF NOT EXISTS (SELECT 1 FROM dbo.Cards WHERE card_number = '4532110022003301')
 BEGIN
     INSERT INTO dbo.Cards (account_id, card_number, card_type, card_limit, expiry_date, status)
@@ -231,4 +231,50 @@ SELECT ca.card_id, ca.card_number, ca.card_type, ca.card_limit, ca.expiry_date, 
 FROM dbo.Cards ca
 JOIN dbo.Accounts a  ON ca.account_id = a.account_id
 JOIN dbo.Customers c ON a.customer_id = c.customer_id;
+GO
+
+
+
+
+
+-- 7. ASAMA: KREDILER TABLOSU (Loans)
+IF OBJECT_ID(N'dbo.Loans', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Loans (
+        loan_id         INT           IDENTITY(1,1) PRIMARY KEY,
+        customer_id     INT           NOT NULL,
+        loan_type       NVARCHAR(30)  NOT NULL
+            CHECK (loan_type IN (N'Ihtiyac', N'Tasit', N'Konut', N'Ticari')),
+        principal_amt   DECIMAL(14,2) NOT NULL CHECK (principal_amt > 0),
+        interest_rate   DECIMAL(5,2)  NOT NULL CHECK (interest_rate >= 0),
+        term_months     INT           NOT NULL CHECK (term_months > 0),
+        status          NVARCHAR(20)  NOT NULL DEFAULT N'Aktif'
+            CHECK (status IN (N'Aktif', N'Kapandi', N'Gecikmede')),
+        start_date      DATE          NOT NULL DEFAULT CAST(GETDATE() AS DATE),
+        CONSTRAINT FK_Loans_Customers
+            FOREIGN KEY (customer_id) REFERENCES dbo.Customers(customer_id)
+    );
+END
+GO
+
+-- Ornek kredi kaydi (varsa tekrar eklemez)
+IF NOT EXISTS (
+    SELECT 1
+    FROM dbo.Loans
+    WHERE customer_id = 1
+      AND loan_type = N'Ihtiyac'
+      AND principal_amt = 100000.00
+      AND term_months = 12
+)
+BEGIN
+    INSERT INTO dbo.Loans (customer_id, loan_type, principal_amt, interest_rate, term_months, status)
+    VALUES (1, N'Ihtiyac', 100000.00, 3.49, 12, N'Aktif');
+END
+GO
+
+-- Kontrol sorgusu
+SELECT l.loan_id, c.full_name AS customer_name, l.loan_type, l.principal_amt,
+       l.interest_rate, l.term_months, l.status, l.start_date
+FROM dbo.Loans l
+JOIN dbo.Customers c ON l.customer_id = c.customer_id;
 GO
