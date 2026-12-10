@@ -23,7 +23,7 @@ BEGIN
 END
 GO
 
--- Ornek sube kaydi (varsa tekrar eklemez)
+-- Ornek sube kaydi 
 IF NOT EXISTS (SELECT 1 FROM dbo.Branches WHERE branch_code = N'IST01')
 BEGIN
     INSERT INTO dbo.Branches (branch_code, branch_name, city, address)
@@ -92,7 +92,7 @@ BEGIN
 END
 GO
 
--- Ornek musteri kaydi (varsa tekrar eklemez)
+-- Ornek musteri kaydi 
 IF NOT EXISTS (SELECT 1 FROM dbo.Customers WHERE national_id = '12345678901')
 BEGIN
     INSERT INTO dbo.Customers (advisor_employee_id, national_id, full_name, phone, email, customer_type)
@@ -105,4 +105,47 @@ SELECT c.customer_id, c.national_id, c.full_name, c.phone, c.email, c.customer_t
        e.full_name AS advisor_name
 FROM dbo.Customers c
 LEFT JOIN dbo.Employees e ON c.advisor_employee_id = e.employee_id;
+GO
+
+
+
+
+-- 4. ASAMA: HESAPLAR TABLOSU (Accounts)
+IF OBJECT_ID(N'dbo.Accounts', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Accounts (
+        account_id      INT           IDENTITY(1,1) PRIMARY KEY,
+        customer_id     INT           NOT NULL,
+        branch_id       INT           NOT NULL,
+        account_number  NVARCHAR(30)  NOT NULL UNIQUE,
+        account_type    NVARCHAR(30)  NOT NULL
+            CHECK (account_type IN (N'Vadesiz', N'Vadeli', N'Birikim')),
+        currency        CHAR(3)       NOT NULL DEFAULT 'TRY'
+            CHECK (currency IN ('TRY', 'USD', 'EUR')),
+        balance         DECIMAL(14,2) NOT NULL DEFAULT 0.00 CHECK (balance >= 0),
+        status          NVARCHAR(20)  NOT NULL DEFAULT N'Aktif'
+            CHECK (status IN (N'Aktif', N'Dondurulmus', N'Kapali')),
+        opened_at       DATETIME2     NOT NULL DEFAULT SYSDATETIME(),
+        CONSTRAINT FK_Accounts_Customers
+            FOREIGN KEY (customer_id) REFERENCES dbo.Customers(customer_id),
+        CONSTRAINT FK_Accounts_Branches
+            FOREIGN KEY (branch_id) REFERENCES dbo.Branches(branch_id)
+    );
+END
+GO
+
+-- Ornek hesap kaydi 
+IF NOT EXISTS (SELECT 1 FROM dbo.Accounts WHERE account_number = N'TR0001000001')
+BEGIN
+    INSERT INTO dbo.Accounts (customer_id, branch_id, account_number, account_type, currency, balance, status)
+    VALUES (1, 1, N'TR0001000001', N'Vadesiz', 'TRY', 15000.00, N'Aktif');
+END
+GO
+
+-- Kontrol sorgusu
+SELECT a.account_id, a.account_number, a.account_type, a.currency, a.balance, a.status,
+       c.full_name AS customer_name, b.branch_name
+FROM dbo.Accounts a
+JOIN dbo.Customers c ON a.customer_id = c.customer_id
+JOIN dbo.Branches b  ON a.branch_id = b.branch_id;
 GO
