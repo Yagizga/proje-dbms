@@ -192,3 +192,43 @@ FROM dbo.Transactions t
 JOIN dbo.Accounts a  ON t.account_id = a.account_id
 JOIN dbo.Customers c ON a.customer_id = c.customer_id;
 GO
+
+
+
+
+
+-- 6. ASAMA: KARTLAR TABLOSU (Cards)
+IF OBJECT_ID(N'dbo.Cards', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Cards (
+        card_id         INT           IDENTITY(1,1) PRIMARY KEY,
+        account_id      INT           NOT NULL,
+        card_number     VARCHAR(19)   NOT NULL UNIQUE,
+        card_type       NVARCHAR(20)  NOT NULL
+            CHECK (card_type IN (N'Banka', N'Kredi')),
+        card_limit      DECIMAL(14,2) NOT NULL DEFAULT 0.00 CHECK (card_limit >= 0),
+        expiry_date     DATE          NOT NULL,
+        status          NVARCHAR(20)  NOT NULL DEFAULT N'Aktif'
+            CHECK (status IN (N'Aktif', N'Blokeli', N'Iptal')),
+        created_at      DATETIME2     NOT NULL DEFAULT SYSDATETIME(),
+        CONSTRAINT FK_Cards_Accounts
+            FOREIGN KEY (account_id) REFERENCES dbo.Accounts(account_id)
+    );
+END
+GO
+
+-- Ornek kart kaydi (varsa tekrar eklemez)
+IF NOT EXISTS (SELECT 1 FROM dbo.Cards WHERE card_number = '4532110022003301')
+BEGIN
+    INSERT INTO dbo.Cards (account_id, card_number, card_type, card_limit, expiry_date, status)
+    VALUES (1, '4532110022003301', N'Banka', 15000.00, '2029-12-31', N'Aktif');
+END
+GO
+
+-- Kontrol sorgusu
+SELECT ca.card_id, ca.card_number, ca.card_type, ca.card_limit, ca.expiry_date, ca.status,
+       a.account_number, c.full_name AS customer_name
+FROM dbo.Cards ca
+JOIN dbo.Accounts a  ON ca.account_id = a.account_id
+JOIN dbo.Customers c ON a.customer_id = c.customer_id;
+GO
