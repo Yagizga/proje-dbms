@@ -149,3 +149,46 @@ FROM dbo.Accounts a
 JOIN dbo.Customers c ON a.customer_id = c.customer_id
 JOIN dbo.Branches b  ON a.branch_id = b.branch_id;
 GO
+
+
+
+
+-- 5. ASAMA: ISLEMLER TABLOSU (Transactions)
+IF OBJECT_ID(N'dbo.Transactions', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Transactions (
+        transaction_id   BIGINT        IDENTITY(1,1) PRIMARY KEY,
+        account_id       INT           NOT NULL,
+        transaction_type NVARCHAR(20)  NOT NULL
+            CHECK (transaction_type IN (N'Yatirma', N'Cekme', N'Transfer', N'Odeme')),
+        amount           DECIMAL(14,2) NOT NULL CHECK (amount > 0),
+        description      NVARCHAR(250) NULL,
+        transaction_date DATETIME2     NOT NULL DEFAULT SYSDATETIME(),
+        CONSTRAINT FK_Transactions_Accounts
+            FOREIGN KEY (account_id) REFERENCES dbo.Accounts(account_id)
+    );
+END
+GO
+
+-- Ornek islem kaydi (varsa tekrar eklemez)
+IF NOT EXISTS (
+    SELECT 1
+    FROM dbo.Transactions
+    WHERE account_id = 1
+      AND transaction_type = N'Yatirma'
+      AND amount = 2500.00
+      AND description = N'Ilk para yatirma ornegi'
+)
+BEGIN
+    INSERT INTO dbo.Transactions (account_id, transaction_type, amount, description)
+    VALUES (1, N'Yatirma', 2500.00, N'Ilk para yatirma ornegi');
+END
+GO
+
+-- Kontrol sorgusu
+SELECT t.transaction_id, a.account_number, c.full_name AS customer_name,
+       t.transaction_type, t.amount, t.description, t.transaction_date
+FROM dbo.Transactions t
+JOIN dbo.Accounts a  ON t.account_id = a.account_id
+JOIN dbo.Customers c ON a.customer_id = c.customer_id;
+GO
