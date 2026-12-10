@@ -34,3 +34,40 @@ GO
 -- Kontrol sorgusu
 SELECT * FROM dbo.Branches;
 GO
+
+
+
+
+-- 2. ASAMA: CALISANLAR TABLOSU (Employees)
+IF OBJECT_ID(N'dbo.Employees', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Employees (
+        employee_id   INT IDENTITY(1,1) PRIMARY KEY,
+        branch_id     INT           NOT NULL,
+        full_name     NVARCHAR(120) NOT NULL,
+        role          NVARCHAR(60)  NOT NULL,
+        salary        DECIMAL(12,2) NOT NULL CHECK (salary >= 0),
+        hire_date     DATE          NOT NULL DEFAULT CAST(GETDATE() AS DATE),
+        CONSTRAINT FK_Employees_Branches
+            FOREIGN KEY (branch_id) REFERENCES dbo.Branches(branch_id)
+    );
+END
+GO
+
+-- Ornek calisan kaydi (branch_id = 1 olan sube mevcut olmalidir)
+IF NOT EXISTS (
+    SELECT 1
+    FROM dbo.Employees
+    WHERE full_name = N'Ahmet Yilmaz' AND hire_date = '2025-03-10'
+)
+BEGIN
+    INSERT INTO dbo.Employees (branch_id, full_name, role, salary, hire_date)
+    VALUES (1, N'Ahmet Yilmaz', N'Musteri Temsilcisi', 45000.00, '2025-03-10');
+END
+GO
+
+-- Kontrol sorgusu
+SELECT e.employee_id, e.full_name, e.role, e.salary, e.hire_date, b.branch_name
+FROM dbo.Employees e
+JOIN dbo.Branches b ON e.branch_id = b.branch_id;
+GO
