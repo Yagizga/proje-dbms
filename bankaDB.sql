@@ -71,3 +71,38 @@ SELECT e.employee_id, e.full_name, e.role, e.salary, e.hire_date, b.branch_name
 FROM dbo.Employees e
 JOIN dbo.Branches b ON e.branch_id = b.branch_id;
 GO
+
+
+
+-- 3. ASAMA: MUSTERILER TABLOSU (Customers)
+IF OBJECT_ID(N'dbo.Customers', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Customers (
+        customer_id          INT IDENTITY(1,1) PRIMARY KEY,
+        advisor_employee_id  INT           NULL,
+        national_id          CHAR(11)      NOT NULL UNIQUE,
+        full_name            NVARCHAR(120) NOT NULL,
+        phone                NVARCHAR(20)  NOT NULL,
+        email                NVARCHAR(120) NULL,
+        customer_type        NVARCHAR(20)  NOT NULL DEFAULT N'Bireysel'
+            CHECK (customer_type IN (N'Bireysel', N'Kurumsal')),
+        CONSTRAINT FK_Customers_Employees
+            FOREIGN KEY (advisor_employee_id) REFERENCES dbo.Employees(employee_id)
+    );
+END
+GO
+
+-- Ornek musteri kaydi (varsa tekrar eklemez)
+IF NOT EXISTS (SELECT 1 FROM dbo.Customers WHERE national_id = '12345678901')
+BEGIN
+    INSERT INTO dbo.Customers (advisor_employee_id, national_id, full_name, phone, email, customer_type)
+    VALUES (1, '12345678901', N'Zeynep Kaya', N'05321112233', N'zeynep.kaya@example.com', N'Bireysel');
+END
+GO
+
+-- Kontrol sorgusu
+SELECT c.customer_id, c.national_id, c.full_name, c.phone, c.email, c.customer_type,
+       e.full_name AS advisor_name
+FROM dbo.Customers c
+LEFT JOIN dbo.Employees e ON c.advisor_employee_id = e.employee_id;
+GO
